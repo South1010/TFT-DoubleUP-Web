@@ -2,6 +2,7 @@ from fastapi import FastAPI, BackgroundTasks, Query
 from fastapi.middleware.cors import CORSMiddleware
 import os
 import json
+import time
 from app.database import init_db, get_connection
 from app.services.crawler import crawl_and_save, seed_sample_data
 from app.services.cdragon import cdragon
