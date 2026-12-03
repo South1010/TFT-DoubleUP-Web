@@ -19,6 +19,10 @@ interface ChampionMaster {
   cost: number;
   icon: string;
   traits?: string[];
+  unlock?: {
+    condition: string;
+    levelRequired?: number;
+  };
 }
 
 interface AugmentMaster {
@@ -2075,6 +2079,16 @@ export default function AdminPage() {
                                 </div>
                               </div>
 
+                              {/* Unlockable Champion Lock Badge */}
+                              {unit && getChampion(unit.id || unit.name)?.unlock && (
+                                <div
+                                  title={`解放条件: ${getChampion(unit.id || unit.name).unlock?.levelRequired ? `Lv.${getChampion(unit.id || unit.name).unlock?.levelRequired}以上 / ` : ''}${getChampion(unit.id || unit.name).unlock?.condition}`}
+                                  className="absolute top-[8px] right-[2px] z-30 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-[0_0_8px_rgba(245,158,11,0.95)] flex items-center justify-center pointer-events-none"
+                                >
+                                  <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+                                </div>
+                              )}
+
                               {/* Equipped Item Icons */}
                               {unit && unit.items && unit.items.length > 0 && (
                                 <div className="absolute bottom-[3px] left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-0.5 pointer-events-none">
@@ -3175,6 +3189,16 @@ export default function AdminPage() {
                                         </div>
                                       </div>
 
+                                      {/* Unlockable Champion Lock Badge */}
+                                      {unit && getChampion(unit.id || unit.name)?.unlock && (
+                                        <div
+                                          title={`解放条件: ${getChampion(unit.id || unit.name).unlock?.levelRequired ? `Lv.${getChampion(unit.id || unit.name).unlock?.levelRequired}以上 / ` : ''}${getChampion(unit.id || unit.name).unlock?.condition}`}
+                                          className="absolute top-[8px] right-[2px] z-30 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-[0_0_8px_rgba(245,158,11,0.95)] flex items-center justify-center pointer-events-none"
+                                        >
+                                          <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+                                        </div>
+                                      )}
+
                                       {/* Equipped Item Icons */}
                                       {unit && unit.items && unit.items.length > 0 && (
                                         <div className="absolute bottom-[3px] left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-0.5 pointer-events-none">
@@ -3273,14 +3297,23 @@ export default function AdminPage() {
                   .filter(c => (costFilter === 'ALL' || c.cost === costFilter) && (!cellSearchQuery || c.name.toLowerCase().includes(cellSearchQuery.toLowerCase())))
                   .map((c) => {
                     const isSelected = selectedChampForCell === c.id;
+                    const cUnlock = c.unlock || getChampion(c.id).unlock;
                     return (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => setSelectedChampForCell(c.id)}
+                        title={cUnlock ? `解放条件: ${cUnlock.levelRequired ? `Lv.${cUnlock.levelRequired}以上 / ` : ''}${cUnlock.condition}` : c.name}
                         className={`p-1.5 rounded-xl border text-left transition flex items-center gap-2 ${getCostStyle(c.cost, isSelected)}`}
                       >
-                        {c.icon && <img src={c.icon} alt={c.name} className="w-7 h-7 rounded-lg object-cover shrink-0 border border-sky-200" />}
+                        <div className="relative shrink-0">
+                          {c.icon && <img src={c.icon} alt={c.name} className="w-7 h-7 rounded-lg object-cover border border-sky-200" />}
+                          {cUnlock && (
+                            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 border border-slate-900 shadow flex items-center justify-center">
+                              <Lock className="w-2 h-2 stroke-[2.8]" />
+                            </span>
+                          )}
+                        </div>
                         <div className="truncate">
                           <div className="text-[10px] font-extrabold truncate">{c.name}</div>
                           <span className="text-[9px] font-bold opacity-80">{c.cost}G</span>
@@ -3289,6 +3322,26 @@ export default function AdminPage() {
                     );
                   })}
               </div>
+
+              {/* Selected Champion Unlock Condition Preview */}
+              {selectedChampForCell && getChampion(selectedChampForCell)?.unlock && (
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex items-start gap-2 shadow-2xs">
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-[11px] leading-snug space-y-0.5">
+                    <div className="font-black text-amber-800 flex items-center gap-1.5 flex-wrap">
+                      <span>{getChampion(selectedChampForCell).name} の解放条件 (アンロック)</span>
+                      {getChampion(selectedChampForCell).unlock?.levelRequired && (
+                        <span className="px-1.5 py-0.2 rounded bg-amber-200 text-amber-900 border border-amber-400 text-[9px] font-black">
+                          Lv.{getChampion(selectedChampForCell).unlock?.levelRequired}以上
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-semibold text-amber-900">
+                      {getChampion(selectedChampForCell).unlock?.condition}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Star Level Picker */}

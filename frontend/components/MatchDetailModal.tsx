@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Grid, Users, Zap, Shield, Trophy, Clock, Sparkles, AlertCircle } from 'lucide-react';
+import { X, Grid, Users, Zap, Shield, Trophy, Clock, Sparkles, AlertCircle, Lock } from 'lucide-react';
 import ItemIcon from './ItemIcon';
 import TftHexBoard from './TftHexBoard';
 import { calculateAllTeamTraits, UnitDetailWithTraits } from '../utils/traitHelpers';
@@ -168,6 +168,9 @@ export default function MatchDetailModal({ match, onClose }: MatchDetailModalPro
       </div>
     );
   };
+
+  const hoveredMaster = hoveredUnit ? getChampion(hoveredUnit.id || hoveredUnit.name) : null;
+  const hoveredUnlock = hoveredMaster?.unlock;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
@@ -483,6 +486,22 @@ export default function MatchDetailModal({ match, onClose }: MatchDetailModalPro
           </div>
 
           <div className="space-y-1.5">
+            {hoveredUnlock && (
+              <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-400/60 space-y-1 mb-2">
+                <div className="flex items-center gap-1 text-[10px] font-black text-amber-300">
+                  <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>解放条件 (アンロック)</span>
+                  {hoveredUnlock.levelRequired && (
+                    <span className="ml-auto px-1.5 py-0.2 rounded bg-amber-400/25 text-amber-200 border border-amber-400/50 text-[9px] font-black">
+                      Lv.{hoveredUnlock.levelRequired}以上
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10px] text-amber-100 font-semibold leading-snug">
+                  {hoveredUnlock.condition}
+                </p>
+              </div>
+            )}
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               ユニット固有シナジー (Traits)
             </div>

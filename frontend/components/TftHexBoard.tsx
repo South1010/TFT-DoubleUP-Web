@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Lock } from 'lucide-react';
 import ItemIcon from './ItemIcon';
 import { UnitDetail } from '../utils/compTypes';
-import { getChampion, getChampionIcon, getChampionName, getItemIcon, CHAMP_COST_MAP } from '../utils/setMaster';
+import { getChampion, getChampionIcon, getChampionName, getItemIcon, getItemName, CHAMP_COST_MAP } from '../utils/setMaster';
 
 interface TftHexBoardProps {
   units: UnitDetail[];
@@ -24,6 +25,36 @@ export default function TftHexBoard({
   isBloodthornsActive,
   isInteractive,
 }: TftHexBoardProps) {
+  const [internalHoveredUnit, setInternalHoveredUnit] = useState<UnitDetail | null>(null);
+  const [internalTooltipPos, setInternalTooltipPos] = useState<{ x: number; y: number; showBelow: boolean }>({
+    x: 0,
+    y: 0,
+    showBelow: false,
+  });
+
+  const handleCellMouseEnter = (e: React.MouseEvent, unit: UnitDetail) => {
+    if (onUnitMouseEnter) {
+      onUnitMouseEnter(e, unit);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const showBelow = rect.top < 240;
+    const clampedX = Math.max(155, Math.min(window.innerWidth - 155, rect.left + rect.width / 2));
+    setInternalTooltipPos({
+      x: clampedX,
+      y: showBelow ? rect.bottom + 10 : rect.top - 10,
+      showBelow,
+    });
+    setInternalHoveredUnit(unit);
+  };
+
+  const handleCellMouseLeave = () => {
+    if (onUnitMouseLeave) {
+      onUnitMouseLeave();
+      return;
+    }
+    setInternalHoveredUnit(null);
+  };
   // Map units by row_col string key
   const unitsMap: { [key: string]: UnitDetail } = {};
   units.forEach((u) => {
@@ -177,6 +208,21 @@ export default function TftHexBoard({
   // Pointy-topped hexagon clip path (Top point at 50% 0%, Bottom point at 50% 100%)
   const hexClipPath = '[clip-path:polygon(50%_0%,100%_25%,100%_75%,50%_100%,0%_75%,0%_25%)]';
 
+  // Pre-compute hovered unit metadata outside JSX (SWC-safe, no IIFE inside JSX)
+  const hMaster = internalHoveredUnit ? getChampion(internalHoveredUnit.id || internalHoveredUnit.name) : null;
+  const hCost = internalHoveredUnit ? resolveUnitCost(internalHoveredUnit) : 1;
+  const hName = internalHoveredUnit
+    ? (getChampionName(internalHoveredUnit.id || internalHoveredUnit.name) || internalHoveredUnit.name || internalHoveredUnit.id)
+    : '';
+  const hIcon = internalHoveredUnit
+    ? (internalHoveredUnit.icon || hMaster?.icon || getChampionIcon(internalHoveredUnit.id || internalHoveredUnit.name))
+    : '';
+  const hTraits = internalHoveredUnit
+    ? ((internalHoveredUnit.traits && internalHoveredUnit.traits.length > 0) ? internalHoveredUnit.traits : (hMaster?.traits || []))
+    : [];
+  const hUnlock = hMaster?.unlock;
+  const hSkill = hMaster?.skill;
+
   return (
     <div
       className={`w-full min-w-0 select-none py-4 px-1 flex flex-col items-center justify-center overflow-hidden ${className}`}
@@ -218,8 +264,8 @@ export default function TftHexBoard({
                 return (
                   <div
                     key={colIdx}
-                    onMouseEnter={(e) => unit && onUnitMouseEnter && onUnitMouseEnter(e, unit)}
-                    onMouseLeave={() => unit && onUnitMouseLeave && onUnitMouseLeave()}
+                    onMouseEnter={(e) => unit && handleCellMouseEnter(e, unit)}
+                    onMouseLeave={() => unit && handleCellMouseLeave()}
                     className={`relative w-[76px] h-[88px] shrink-0 group transition-transform duration-200 ${
                       unit || isSacrificeHex ? 'hover:scale-105 hover:z-30 cursor-pointer' : 'z-0'
                     }`}
@@ -313,6 +359,15 @@ export default function TftHexBoard({
                       </div>
                     </div>
 
+                    {/* Unlockable Champion Lock Badge - Top-Right OUTSIDE clip-path */}
+                    {unit && champMaster?.unlock && (
+                      <div
+                        className="absolute top-[8px] right-[2px] z-30 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-[0_0_8px_rgba(245,158,11,0.95)] flex items-center justify-center pointer-events-none"
+                      >
+                        <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+                      </div>
+                    )}
+
                     {/* Equipped Item Icons - HIGH Z-INDEX LAYER (z-30) OUTSIDE clip-path TO PREVENT CLIPPING */}
                     {unit && unit.items && unit.items.length > 0 && (
                       <div className="absolute bottom-[3px] left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-0.5 pointer-events-none">
@@ -342,6 +397,117 @@ export default function TftHexBoard({
           );
         })}
       </div>
+
+      {/* Built-in Champion Detail Tooltip (including Unlock Condition & Skill) */}
+      {!onUnitMouseEnter && internalHoveredUnit && hMaster && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${internalTooltipPos.x}px`,
+            top: `${internalTooltipPos.y}px`,
+            transform: internalTooltipPos.showBelow ? 'translate(-50%, 0%)' : 'translate(-50%, -100%)',
+          }}
+          className="z-[9999] pointer-events-none w-[290px] bg-slate-950/95 border border-sky-400/50 rounded-2xl p-3.5 shadow-2xl backdrop-blur-md text-left"
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5 border-b border-slate-800 pb-2">
+              {hIcon && (
+                <img
+                  src={hIcon}
+                  alt={hName}
+                  className="w-10 h-10 rounded-xl border-2 border-sky-400/80 object-cover shrink-0"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-black text-sm text-white truncate">{hName}</span>
+                  {internalHoveredUnit.star && (
+                    <span className="text-[10px] text-amber-300 font-black bg-amber-500/20 px-1.5 py-0.2 rounded">
+                      ★{internalHoveredUnit.star}
+                    </span>
+                  )}
+                  {hUnlock && (
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950">
+                      <Lock className="w-2.5 h-2.5" /> 要解放
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10px] text-slate-400 font-bold mt-0.5">
+                  コスト {hCost}G{internalHoveredUnit.role && internalHoveredUnit.role !== 'ユニット' ? ` | ${internalHoveredUnit.role}` : ''}
+                </div>
+              </div>
+            </div>
+
+            {/* Unlock Condition Box */}
+            {hUnlock && (
+              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/60 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black text-amber-300">
+                  <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>解放条件 (アンロック)</span>
+                  {hUnlock.levelRequired && (
+                    <span className="ml-auto px-1.5 py-0.2 rounded bg-amber-400/25 text-amber-200 border border-amber-400/50 text-[9px] font-black">
+                      Lv.{hUnlock.levelRequired}以上
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-amber-100 font-semibold leading-snug">
+                  {hUnlock.condition}
+                </p>
+              </div>
+            )}
+
+            {/* Traits */}
+            {hTraits.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {hTraits.map((t: string, idx: number) => (
+                  <span
+                    key={idx}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/40 font-bold"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Skill */}
+            {hSkill && hSkill.name && (
+              <div className="pt-1.5 border-t border-slate-800/80 space-y-0.5">
+                <div className="text-[10px] font-black text-cyan-300">
+                  スキル: {hSkill.name}
+                </div>
+                {hSkill.description && (
+                  <p className="text-[10px] text-slate-300 leading-relaxed line-clamp-3">
+                    {hSkill.description}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Equipped Items */}
+            {internalHoveredUnit.items && internalHoveredUnit.items.length > 0 && (
+              <div className="pt-1.5 border-t border-slate-800/80 space-y-1">
+                <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                  推奨・装備アイテム ({internalHoveredUnit.items.length})
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {internalHoveredUnit.items.map((item: any, iIdx: number) => {
+                    const iKey = typeof item === 'string' ? item : (item.id || item.name || '');
+                    const iName = typeof item === 'object' && item.name ? item.name : (getItemName(iKey) || iKey);
+                    const iIcon = typeof item === 'object' && item.icon ? item.icon : getItemIcon(iKey);
+                    return (
+                      <div key={`${iKey}-${iIdx}`} className="flex items-center gap-1 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700">
+                        {iIcon && <img src={iIcon} alt={iName} className="w-4 h-4 rounded-xs object-cover" />}
+                        <span className="text-[9px] text-slate-200 font-semibold">{iName}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

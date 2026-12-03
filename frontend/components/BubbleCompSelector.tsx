@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { CompStat, getTierStyle } from '../utils/compTypes';
 import { getChampion, getChampionName, getChampionIcon, getItemIcon, getItemName, getAugmentTierStyle, getAugmentIcon } from '../utils/setMaster';
-import { Search, Sparkles, User, SlidersHorizontal, Filter, RotateCcw, Award, CheckCircle, X, ChevronDown } from 'lucide-react';
+import { Search, Sparkles, User, SlidersHorizontal, Filter, RotateCcw, Award, CheckCircle, X, ChevronDown, Lock } from 'lucide-react';
 
 interface BubbleCompSelectorProps {
   comps: CompStat[];
@@ -852,10 +852,11 @@ export default function BubbleCompSelector({ comps = [], onSelectComp, selectedC
                 <div className="flex flex-wrap gap-4 md:gap-6 justify-start items-center py-2 px-1">
                   {band.items.map((comp, idx) => {
                     const { name: carryName, icon: carryIcon } = resolveCarryInfo(comp.main_carry);
+                    const carryUnlock = getChampion(comp.main_carry?.id || comp.main_carry?.name)?.unlock;
                     const carryItems = resolveCarryItems(comp);
                     const isSelected = selectedCompKey === comp.comp_key;
                     const isPopping = poppingCompKey === comp.comp_key;
-                    const dedicatedAug = comp.dedicated_augment === '酒食傾物' ? '捕食植物' : comp.dedicated_augment;
+                    const dedicatedAug = comp.dedicated_augment;
 
                     return (
                       <div
@@ -923,6 +924,14 @@ export default function BubbleCompSelector({ comps = [], onSelectComp, selectedC
                                   (e.target as HTMLElement).style.display = 'none';
                                 }}
                               />
+                              {carryUnlock && (
+                                <span
+                                  title={`解放条件: ${carryUnlock.levelRequired ? `Lv.${carryUnlock.levelRequired}以上 / ` : ''}${carryUnlock.condition}`}
+                                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-white shadow-md flex items-center justify-center z-10"
+                                >
+                                  <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+                                </span>
+                              )}
                             </div>
 
                             {/* Carry Equipped Items */}

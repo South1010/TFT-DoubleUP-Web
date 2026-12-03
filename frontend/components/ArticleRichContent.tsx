@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { getChampion, getChampionIcon, getItem, getItemIcon } from '../utils/setMaster';
 import { ArticleBoardData } from '../utils/articleTypes';
 import TftHexBoard from './TftHexBoard';
@@ -66,14 +67,21 @@ const getChampCostStyle = (cost: number | string) => {
 
 // Inline Champion Badge
 export const InlineChampionBadge = ({ nameOrId }: { nameOrId: string }) => {
+  const [showTip, setShowTip] = useState(false);
   const champ = getChampion(nameOrId);
   const icon = champ.icon || getChampionIcon(nameOrId);
   const costStyle = getChampCostStyle(champ.cost);
+  const unlock = champ.unlock;
+  const unlockTitle = unlock
+    ? ` / 解放条件: ${unlock.levelRequired ? `Lv.${unlock.levelRequired}以上 ` : ''}${unlock.condition}`
+    : '';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 align-middle mx-1 px-1.5 py-0.5 rounded-lg border shadow-sm backdrop-blur-sm transition-all duration-200 hover:scale-105 select-none ${costStyle.badgeBg}`}
-      title={`${champ.name} (コスト: ${champ.cost})`}
+      className={`relative inline-flex items-center gap-1.5 align-middle mx-1 px-1.5 py-0.5 rounded-lg border shadow-sm backdrop-blur-sm transition-all duration-200 hover:scale-105 select-none cursor-help ${costStyle.badgeBg}`}
+      title={`${champ.name} (コスト: ${champ.cost})${unlockTitle}`}
+      onMouseEnter={() => setShowTip(true)}
+      onMouseLeave={() => setShowTip(false)}
     >
       <span className="relative w-5 h-5 flex-shrink-0 rounded overflow-hidden">
         {icon ? (
@@ -88,12 +96,52 @@ export const InlineChampionBadge = ({ nameOrId }: { nameOrId: string }) => {
           </span>
         )}
       </span>
+      {unlock && (
+        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+      )}
       <span className={`text-xs font-bold leading-none ${costStyle.text}`}>
         {champ.name}
       </span>
       <span className={`text-[10px] font-black leading-none px-1 py-0.5 rounded border ${costStyle.costBg}`}>
         {champ.cost}
       </span>
+
+      {showTip && (
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-64 p-2.5 rounded-xl bg-slate-950/95 border border-sky-400/50 shadow-2xl text-left pointer-events-none block whitespace-normal">
+          <span className="flex items-center gap-1.5 text-xs font-black text-white mb-1">
+            <span>{champ.name}</span>
+            <span className="text-[10px] text-slate-400 font-bold">({champ.cost}G)</span>
+            {unlock && (
+              <span className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[9px] font-black">
+                <Lock className="w-2.5 h-2.5" /> 要解放
+              </span>
+            )}
+          </span>
+          {unlock && (
+            <span className="block p-1.5 mb-1.5 rounded-lg bg-amber-500/15 border border-amber-400/50 text-[10px] text-amber-100 leading-snug">
+              <span className="font-black text-amber-300 block mb-0.5">
+                解放条件{unlock.levelRequired ? ` (Lv.${unlock.levelRequired}以上)` : ''}
+              </span>
+              <span>{unlock.condition}</span>
+            </span>
+          )}
+          {champ.traits && champ.traits.length > 0 && (
+            <span className="flex flex-wrap gap-1 mb-1">
+              {champ.traits.map((t, i) => (
+                <span key={i} className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200 border border-sky-400/30 font-bold">
+                  {t}
+                </span>
+              ))}
+            </span>
+          )}
+          {champ.skill && champ.skill.name && (
+            <span className="block text-[10px] text-slate-300 leading-snug">
+              <span className="font-bold text-cyan-300">{champ.skill.name}: </span>
+              {champ.skill.description}
+            </span>
+          )}
+        </span>
+      )}
     </span>
   );
 };

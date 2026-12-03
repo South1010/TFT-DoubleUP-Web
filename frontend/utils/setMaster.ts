@@ -7,6 +7,11 @@ const itemIconMap = itemIconMapData as Record<string, string>;
 const champIconMap = champIconMapData as Record<string, string>;
 const itemNameJpMap = itemNameJpMapData as Record<string, string>;
 
+export interface MasterChampionUnlock {
+  condition: string;
+  levelRequired?: number;
+}
+
 export interface MasterChampion {
   id: string;
   name: string;
@@ -20,6 +25,7 @@ export interface MasterChampion {
     type: string;
     description: string;
   };
+  unlock?: MasterChampionUnlock;
 }
 
 export interface MasterItem {
@@ -111,6 +117,10 @@ export const EMBLEM_TO_TRAIT_MAP: { [key: string]: string } = {};
     icon: String(c.icon || ''),
     splash: String(c.splash || ''),
     skill: c.skill,
+    unlock: c.unlock && c.unlock.condition ? {
+      condition: String(c.unlock.condition),
+      ...(c.unlock.levelRequired ? { levelRequired: Number(c.unlock.levelRequired) } : {})
+    } : undefined,
   };
 
   championList.push(champObj);
@@ -449,6 +459,11 @@ export function getAugmentTierStyle(idOrName?: string, tierInput?: string): Augm
     cardSelectedText: 'text-amber-200 font-black',
     glow: 'shadow-[0_0_14px_rgba(245,158,11,0.45)]'
   };
+}
+
+export function getChampionUnlock(idOrName?: string): MasterChampionUnlock | undefined {
+  if (!idOrName) return undefined;
+  return getChampion(idOrName).unlock;
 }
 
 export function getChampionName(idOrName?: string): string {

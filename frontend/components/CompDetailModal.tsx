@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, HeartHandshake, Grid, Users, Zap, Sparkles, AlertCircle, BookmarkCheck, ArrowRight, ShieldAlert, Award } from 'lucide-react';
+import { X, HeartHandshake, Grid, Users, Zap, Sparkles, AlertCircle, BookmarkCheck, ArrowRight, ShieldAlert, Award, Lock } from 'lucide-react';
 import ItemIcon from './ItemIcon';
 import TftHexBoard from './TftHexBoard';
 import { calculateAllTeamTraits } from '../utils/traitHelpers';
@@ -479,71 +479,95 @@ export default function CompDetailModal({ comp, onClose, onSelectComp }: CompDet
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1">
                 {currentUnits.map((unit, uIdx) => {
+                  const uMaster = getChampion(unit.id || unit.name);
                   const uName = unit.name || getChampionName(unit.id) || unit.id;
-                  const uIcon = unit.icon || getChampionIcon(unit.id || unit.name);
-                  const uCost = unit.cost ?? 1;
+                  const uIcon = unit.icon || uMaster.icon || getChampionIcon(unit.id || unit.name);
+                  const uCost = uMaster.cost || unit.cost || 1;
+                  const uUnlock = uMaster.unlock;
 
                   return (
                     <div
                       key={`${unit.id}-${uIdx}`}
-                      className="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 hover:border-slate-700 transition cursor-pointer"
+                      className="flex flex-col gap-2 p-3 bg-slate-950/60 rounded-xl border border-slate-800 hover:border-slate-700 transition"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="relative">
-                          {uIcon ? (
-                            <img
-                              src={uIcon}
-                              alt={uName}
-                              className={`w-11 h-11 rounded-xl border-2 object-cover ${costColor(uCost)}`}
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                              }}
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-slate-300">
-                              {uName}
-                            </div>
-                          )}
-                          <span className="absolute -bottom-1 -right-1 px-1 text-[8px] font-bold rounded bg-slate-900 text-cyan-300 border border-cyan-500/40">
-                            コスト{uCost}
-                          </span>
-                        </div>
-
-                        <div>
-                          <div className="font-bold text-sm text-white flex items-center gap-1.5">
-                            {uName}
-                            <span className="text-[10px] text-amber-300 font-bold bg-amber-500/20 px-1 rounded">
-                              ★{unit.star || 2}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="relative shrink-0">
+                            {uIcon ? (
+                              <img
+                                src={uIcon}
+                                alt={uName}
+                                className={`w-11 h-11 rounded-xl border-2 object-cover ${costColor(uCost)}`}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-slate-300">
+                                {uName}
+                              </div>
+                            )}
+                            {uUnlock && (
+                              <span
+                                title={`解放条件: ${uUnlock.levelRequired ? `Lv.${uUnlock.levelRequired}以上 / ` : ''}${uUnlock.condition}`}
+                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow flex items-center justify-center"
+                              >
+                                <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+                              </span>
+                            )}
+                            <span className="absolute -bottom-1 -right-1 px-1 text-[8px] font-bold rounded bg-slate-900 text-cyan-300 border border-cyan-500/40">
+                              コスト{uCost}
                             </span>
                           </div>
-                          {unit.traits && unit.traits.length > 0 ? (
-                            <div className="flex items-center gap-1 mt-0.5">
-                              {unit.traits.map((tName, tIdx) => (
-                                <span key={tIdx} className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 border border-cyan-500/20 font-medium">
-                                  {tName}
-                                </span>
-                              ))}
+
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-white flex items-center gap-1.5 flex-wrap">
+                              <span className="truncate">{uName}</span>
+                              <span className="text-[10px] text-amber-300 font-bold bg-amber-500/20 px-1 rounded">
+                                ★{unit.star || 2}
+                              </span>
                             </div>
+                            {unit.traits && unit.traits.length > 0 ? (
+                              <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                                {unit.traits.map((tName, tIdx) => (
+                                  <span key={tIdx} className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 border border-cyan-500/20 font-medium">
+                                    {tName}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-cyan-300 font-semibold">{unit.role || 'ユニット'}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {unit.items && unit.items.length > 0 ? (
+                            unit.items.map((item: any, idx: number) => {
+                              const itemKey = typeof item === 'string' ? item : (item.id || item.name || '');
+                              const itemName = typeof item === 'object' && item.name ? item.name : (getItemName(itemKey) || itemKey);
+                              const itemIcon = typeof item === 'object' && item.icon ? item.icon : getItemIcon(itemKey);
+                              return (
+                                <ItemIcon key={`${itemKey}-${idx}`} name={itemName} icon={itemIcon} size="sm" />
+                              );
+                            })
                           ) : (
-                            <span className="text-[10px] text-cyan-300 font-semibold">{unit.role || 'ユニット'}</span>
+                            <span className="text-[10px] text-slate-600">装備なし</span>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        {unit.items && unit.items.length > 0 ? (
-                          unit.items.map((item: any, idx: number) => {
-                            const itemKey = typeof item === 'string' ? item : (item.id || item.name || '');
-                            const itemName = typeof item === 'object' && item.name ? item.name : (getItemName(itemKey) || itemKey);
-                            const itemIcon = typeof item === 'object' && item.icon ? item.icon : getItemIcon(itemKey);
-                            return (
-                              <ItemIcon key={`${itemKey}-${idx}`} name={itemName} icon={itemIcon} size="sm" />
-                            );
-                          })
-                        ) : (
-                          <span className="text-[10px] text-slate-600">装備なし</span>
-                        )}
-                      </div>
+                      {uUnlock && (
+                        <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/40 text-[10px] text-amber-100 flex items-start gap-1.5 leading-snug">
+                          <Lock className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="font-black text-amber-300 mr-1">
+                              解放条件{uUnlock.levelRequired ? ` (Lv.${uUnlock.levelRequired}以上)` : ''}:
+                            </span>
+                            <span>{uUnlock.condition}</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Grid, Award, Sparkles, Zap, BookmarkCheck, Flame } from 'lucide-react';
+import { Grid, Award, Sparkles, Zap, BookmarkCheck, Flame, Lock } from 'lucide-react';
 import TftHexBoard from './TftHexBoard';
 import { calculateAllTeamTraits } from '../utils/traitHelpers';
 import { CompStat, UnitDetail, getTierStyle } from '../utils/compTypes';
-import { getChampionIcon, getAugmentTierStyle, getAugmentIcon } from '../utils/setMaster';
+import { getChampion, getChampionIcon, getAugmentTierStyle, getAugmentIcon } from '../utils/setMaster';
 
 interface CompInlineDetailProps {
   comp: CompStat;
@@ -41,6 +41,7 @@ export default function CompInlineDetail({ comp }: CompInlineDetailProps) {
   );
 
   const levelTabs = ['FINAL', '3', '4', '5', '6', '7', '8', '9'];
+  const mainCarryMaster = getChampion(comp.main_carry.id || comp.main_carry.name);
 
   return (
     <div className="p-6 bg-white rounded-2xl border border-sky-200 shadow-md space-y-6 animate-fadeIn">
@@ -57,6 +58,14 @@ export default function CompInlineDetail({ comp }: CompInlineDetailProps) {
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
+            {mainCarryMaster.unlock && (
+              <span
+                title={`解放条件: ${mainCarryMaster.unlock.levelRequired ? `Lv.${mainCarryMaster.unlock.levelRequired}以上 / ` : ''}${mainCarryMaster.unlock.condition}`}
+                className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-slate-950 border-2 border-white shadow-md flex items-center justify-center"
+              >
+                <Lock className="w-3 h-3 stroke-[2.8]" />
+              </span>
+            )}
             <span className={`absolute -bottom-2 -right-2 px-2 py-0.5 rounded font-black text-xs shadow ${getTierStyle(comp.tier).badgeSolid}`}>
               {comp.tier}
             </span>

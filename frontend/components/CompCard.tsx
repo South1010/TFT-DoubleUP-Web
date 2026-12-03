@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ChevronRight, HeartHandshake, Award, Sparkles, Zap } from 'lucide-react';
+import { ChevronRight, HeartHandshake, Award, Sparkles, Zap, Lock } from 'lucide-react';
 import ItemIcon from './ItemIcon';
 import { parseTraitsSummary } from '../utils/traitHelpers';
 import { CompStat } from '../utils/compTypes';
@@ -143,6 +143,14 @@ export default function CompCard({ comp, isSingleRank = false, onSelect }: CompC
               <div className="w-12 h-12 rounded-xl bg-sky-100 border border-sky-300 flex items-center justify-center font-bold text-xs text-slate-700">
                 {mainCarryName}
               </div>
+            )}
+            {mainCarryMaster.unlock && (
+              <span
+                title={`解放条件: ${mainCarryMaster.unlock.levelRequired ? `Lv.${mainCarryMaster.unlock.levelRequired}以上 / ` : ''}${mainCarryMaster.unlock.condition}`}
+                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow flex items-center justify-center"
+              >
+                <Lock className="w-2.5 h-2.5 stroke-[2.8]" />
+              </span>
             )}
             <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 text-[9px] font-black rounded bg-slate-900 text-sky-300 border border-sky-400">
               コスト{mainCarryCost}

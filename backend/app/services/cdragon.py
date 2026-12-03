@@ -70,6 +70,7 @@ class CDragonMaster:
                     "cost": cost,
                     "icon": self._format_url(c.get("icon", "")),
                     "traits": c.get("traits", []),
+                    "unlock": c.get("unlock"),
                 }
                 self.unique_champions.append(champ_obj)
 
