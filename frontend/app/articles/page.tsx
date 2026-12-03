@@ -29,7 +29,7 @@ export default function ArticlesPage() {
 
     let localArticles: Article[] = [];
     try {
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_custom_articles') : null;
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_custom_articles') : null;
       if (saved) {
         localArticles = JSON.parse(saved);
       }
@@ -37,7 +37,7 @@ export default function ArticlesPage() {
 
     let deletedIds: number[] = [];
     try {
-      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_deleted_articles') : null;
+      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_deleted_articles') : null;
       if (delSaved) {
         deletedIds = JSON.parse(delSaved);
       }

@@ -35,7 +35,7 @@ const resolveUnitCost = (unit?: UnitDetail | null): number => {
   if (!unit) return 1;
   const idOrName = unit.id || unit.name || '';
   const cleanIdOrName = idOrName
-    .replace(/^(TFT18_|DA_18_|DA_|TFT_)/i, '')
+    .replace(/^(TFT\d+_|DA_\d+_|DA_|TFT_)/i, '')
     .replace(/(_AD|_AP|Small|Base)$/i, '')
     .replace(/\d+$/g, '')
     .trim();
@@ -43,12 +43,12 @@ const resolveUnitCost = (unit?: UnitDetail | null): number => {
   const displayName = getChampionName(idOrName);
 
   const mapCost =
-    CHAMP_COST_MAP[unit.name || ''] ||
     CHAMP_COST_MAP[unit.id || ''] ||
-    CHAMP_COST_MAP[cleanIdOrName] ||
-    CHAMP_COST_MAP[cleanIdOrName.toLowerCase()] ||
+    CHAMP_COST_MAP[unit.name || ''] ||
     CHAMP_COST_MAP[displayName] ||
-    CHAMP_COST_MAP[displayName.toLowerCase()];
+    CHAMP_COST_MAP[displayName.toLowerCase()] ||
+    CHAMP_COST_MAP[cleanIdOrName] ||
+    CHAMP_COST_MAP[cleanIdOrName.toLowerCase()];
 
   if (mapCost && !isNaN(Number(mapCost))) {
     return Number(mapCost);
@@ -56,12 +56,12 @@ const resolveUnitCost = (unit?: UnitDetail | null): number => {
 
   const champMaster = getChampion(idOrName);
   const parsedMasterCost = Number(champMaster?.cost);
-  if (!isNaN(parsedMasterCost) && parsedMasterCost >= 1 && parsedMasterCost <= 5) {
+  if (!isNaN(parsedMasterCost) && parsedMasterCost >= 1 && parsedMasterCost <= 7) {
     return parsedMasterCost;
   }
 
   const parsedUnitCost = Number(unit.cost);
-  if (!isNaN(parsedUnitCost) && parsedUnitCost >= 1 && parsedUnitCost <= 5) {
+  if (!isNaN(parsedUnitCost) && parsedUnitCost >= 1 && parsedUnitCost <= 7) {
     return parsedUnitCost;
   }
 
@@ -71,6 +71,11 @@ const resolveUnitCost = (unit?: UnitDetail | null): number => {
 const getCostBorderStyle = (cost: number | string): React.CSSProperties => {
   const c = Number(cost);
   switch (c) {
+    case 7:
+      return {
+        background: 'linear-gradient(135deg, #c084fc 0%, #f472b6 35%, #38bdf8 70%, #fde047 100%)',
+        boxShadow: '0 0 16px rgba(244, 114, 182, 0.95)',
+      };
     case 5:
       return {
         background: 'linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #d97706 100%)',
@@ -103,7 +108,8 @@ const getCostBorderStyle = (cost: number | string): React.CSSProperties => {
 const getStarStyle = (cost: number | string): React.CSSProperties => {
   const c = Number(cost);
   let color = '#e2e8f0';
-  if (c === 5) color = '#fde047';
+  if (c === 7) color = '#f472b6';
+  else if (c === 5) color = '#fde047';
   else if (c === 4) color = '#e879f9';
   else if (c === 3) color = '#38bdf8';
   else if (c === 2) color = '#34d399';
@@ -519,7 +525,7 @@ export default function AdminPage() {
 
   // 1. Fetch Champions, Items & Augments Master
   const fetchMasterData = async () => {
-    // Load local Set 18 master data instantly
+    // Load local Set 19 master data instantly
     setChampions(getAllChampions());
     setItems(getAllItems());
     setAugments(getAllAugments());
@@ -724,7 +730,7 @@ export default function AdminPage() {
 
     let localArticles: Article[] = [];
     try {
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_custom_articles') : null;
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_custom_articles') : null;
       if (saved) {
         localArticles = JSON.parse(saved);
       }
@@ -732,7 +738,7 @@ export default function AdminPage() {
 
     let deletedIds: number[] = [];
     try {
-      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_deleted_articles') : null;
+      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_deleted_articles') : null;
       if (delSaved) {
         deletedIds = JSON.parse(delSaved);
       }
@@ -772,10 +778,10 @@ export default function AdminPage() {
 
   const handleSyncArticlesToBackend = async () => {
     try {
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_custom_articles') : null;
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_custom_articles') : null;
       let localArticles: Article[] = saved ? JSON.parse(saved) : [];
       let deletedIds: number[] = [];
-      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_deleted_articles') : null;
+      const delSaved = typeof window !== 'undefined' ? localStorage.getItem('tft_set19_deleted_articles') : null;
       if (delSaved) deletedIds = JSON.parse(delSaved);
 
       localArticles = localArticles.filter(a => !deletedIds.includes(a.id));
@@ -964,7 +970,7 @@ export default function AdminPage() {
 
     // Always update LocalStorage as persistent local store / fallback
     try {
-      const existingSaved = localStorage.getItem('tft_custom_articles');
+      const existingSaved = localStorage.getItem('tft_set19_custom_articles');
       let customList: Article[] = existingSaved ? JSON.parse(existingSaved) : [];
       const idx = customList.findIndex(a => a.id === payload.id);
       if (idx >= 0) {
@@ -972,7 +978,7 @@ export default function AdminPage() {
       } else {
         customList.push(payload);
       }
-      localStorage.setItem('tft_custom_articles', JSON.stringify(customList));
+      localStorage.setItem('tft_set19_custom_articles', JSON.stringify(customList));
     } catch (e) {
       console.error('LocalStorage write error:', e);
     }
@@ -996,14 +1002,14 @@ export default function AdminPage() {
     } catch (e) {}
 
     try {
-      const existingSaved = localStorage.getItem('tft_custom_articles');
+      const existingSaved = localStorage.getItem('tft_set19_custom_articles');
       if (existingSaved) {
         let customList: Article[] = JSON.parse(existingSaved);
         customList = customList.filter(a => a.id !== artId);
-        localStorage.setItem('tft_custom_articles', JSON.stringify(customList));
+        localStorage.setItem('tft_set19_custom_articles', JSON.stringify(customList));
       }
 
-      const delSaved = localStorage.getItem('tft_deleted_articles');
+      const delSaved = localStorage.getItem('tft_set19_deleted_articles');
       const delList: number[] = delSaved ? JSON.parse(delSaved) : [];
       if (!delList.includes(artId)) {
         delList.push(artId);
@@ -1013,7 +1019,7 @@ export default function AdminPage() {
         if (!delList.includes(1)) delList.push(1);
         if (!delList.includes(2)) delList.push(2);
       }
-      localStorage.setItem('tft_deleted_articles', JSON.stringify(delList));
+      localStorage.setItem('tft_set19_deleted_articles', JSON.stringify(delList));
     } catch (e) {}
 
     setMessage({ text: '記事を削除しました。' });
@@ -1192,10 +1198,10 @@ export default function AdminPage() {
     const normalizeChampKey = (rawIdOrName: string) => {
       if (!rawIdOrName) return '';
       return rawIdOrName
-        .replace(/^DA_18_/, '')
-        .replace(/^TFT18_/, '')
-        .replace(/_AD$/, '')
-        .replace(/_AP$/, '')
+        .replace(/^(DA_19_|TFT19_|DA_18_|TFT18_|DA_)/i, '')
+        .replace(/_AD$/i, '')
+        .replace(/_AP$/i, '')
+        .replace(/19$/i, '')
         .trim()
         .toLowerCase();
     };
@@ -1543,6 +1549,8 @@ export default function AdminPage() {
       return 'border-sky-500 bg-sky-500/20 text-sky-900 font-black shadow-md ring-2 ring-sky-400';
     }
     switch (cost) {
+      case 7:
+        return 'border-pink-400 bg-gradient-to-r from-purple-50 via-pink-50 to-cyan-50 text-pink-900 hover:border-pink-500 shadow-sm';
       case 5:
         return 'border-amber-400/80 bg-amber-50 text-amber-900 hover:border-amber-400 shadow-sm';
       case 4:
@@ -2470,7 +2478,7 @@ export default function AdminPage() {
                     type="text"
                     value={artTitle}
                     onChange={(e) => setArtTitle(e.target.value)}
-                    placeholder="例: Set 18 ダブルアップおすすめメタ構成＆連携立ち回り解説"
+                    placeholder="例: Set 19 ダブルアップおすすめメタ構成＆連携立ち回り解説"
                     className="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
@@ -3234,8 +3242,8 @@ export default function AdminPage() {
                 <label className="block text-xs font-bold text-slate-700">チャンピオン選択 (コスト順 & あいうえお順)</label>
                 
                 {/* Cost Filter Tabs */}
-                <div className="flex items-center gap-1 bg-sky-50 p-1 rounded-xl border border-sky-200 text-[10px] font-bold">
-                  {(['ALL', 1, 2, 3, 4, 5] as const).map((costVal) => (
+                <div className="flex items-center gap-1 bg-sky-50 p-1 rounded-xl border border-sky-200 text-[10px] font-bold flex-wrap">
+                  {(['ALL', 1, 2, 3, 4, 5, 7] as const).map((costVal) => (
                     <button
                       key={costVal}
                       type="button"

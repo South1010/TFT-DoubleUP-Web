@@ -58,9 +58,16 @@ export function getCostStyle(cost: number) {
         badge: 'bg-purple-100 text-purple-800 border-purple-300 font-bold',
         glow: 'shadow-purple-200'
       };
+    case 7:
+      return {
+        border: 'border-pink-500 ring-2 ring-cyan-300',
+        bg: 'bg-gradient-to-r from-purple-50 via-pink-50 to-cyan-50',
+        text: 'text-pink-900',
+        badge: 'bg-pink-100 text-pink-900 border-pink-400 font-black',
+        glow: 'shadow-pink-200'
+      };
     case 5:
     case 6:
-    case 7:
       return {
         border: 'border-amber-500 ring-2 ring-amber-300',
         bg: 'bg-amber-50',

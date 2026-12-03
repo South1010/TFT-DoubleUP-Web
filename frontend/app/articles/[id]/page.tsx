@@ -39,7 +39,7 @@ export default function ArticleDetailPage() {
     // Check if explicitly deleted
     if (typeof window !== 'undefined') {
       try {
-        const delSaved = localStorage.getItem('tft_deleted_articles');
+        const delSaved = localStorage.getItem('tft_set19_deleted_articles');
         if (delSaved) {
           const delList: number[] = JSON.parse(delSaved);
           if (articleId && delList.includes(articleId)) {
@@ -54,7 +54,7 @@ export default function ArticleDetailPage() {
 
     if (!targetArticle && typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem('tft_custom_articles');
+        const saved = localStorage.getItem('tft_set19_custom_articles');
         if (saved) {
           const customList: Article[] = JSON.parse(saved);
           const found = customList.find(a => a.id === articleId);

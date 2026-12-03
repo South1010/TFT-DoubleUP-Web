@@ -34,6 +34,7 @@ export default function CompCard({ comp, isSingleRank = false, onSelect }: CompC
   const getCostBorder = (cost: number | string) => {
     const c = Number(cost);
     switch (c) {
+      case 7: return 'border-pink-400 ring-1 ring-cyan-300';
       case 5: return 'border-amber-400';
       case 4: return 'border-purple-400';
       case 3: return 'border-cyan-400';

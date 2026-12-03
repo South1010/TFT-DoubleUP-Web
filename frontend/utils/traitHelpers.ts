@@ -1,4 +1,10 @@
-import { getChampion, getItemName } from './setMaster';
+import {
+  getChampion,
+  getItem,
+  getItemName,
+  TRAIT_THRESHOLDS_MAP,
+  EMBLEM_TO_TRAIT_MAP
+} from './setMaster';
 
 export interface ParsedTrait {
   name: string;
@@ -12,112 +18,22 @@ export interface ParsedTrait {
   badgeBg: string;
 }
 
-// 公式 Set 18 (TFTSet18 / DA_18_) 特性ごとの発動閾値マップ (1ユニット固有特性含む)
+// 公式 Set 19 (TFTSet19 / Prismatic Tour) 特性ごとの発動閾値マップ (tft_set_19.json より自動構築)
 const TRAIT_THRESHOLDS: { [key: string]: number[] } = {
-  // 1ユニット固有特性 (Origins / 固有シナジー)
-  "フローラ・ファターリス": [1, 2],
-  "バウンティーシーカー": [1],
-  "アバター": [1],
-  "エメラルドの神髄": [1],
-  "ソーンメイデン": [1],
-  "モノリス": [1],
-  "原生林": [1],
-  "同調": [1],
-  "捕食者の頂点": [1],
-  "翠の父": [1],
-  "腐敗": [1],
-  "エクリプス": [1],
-  "ライバル": [1, 2],
-
-  // 複数ユニット特性 (Origins & Classes)
-  "エルダーウッド": [3, 5, 7, 9, 11],
-  "スプライキン": [3, 5, 7],
-  "ブロッサム": [3, 5, 7, 9, 11],
-  "魔女": [3, 4, 5, 7],
-  "インフェルノ": [2, 3, 5, 7],
-  "ブラックソーン": [2, 4, 6],
-  "ソーラー": [3],
-  "フェイ": [2, 4],
-  "プライマル": [2, 4],
-  "リフトビースト": [3, 5, 7, 10],
-  "ルナー": [2, 3, 4, 5],
-  "アダプター": [2, 3, 4],
-  "インヴォーカー": [2, 3, 4, 5],
-  "エクセキューショナー": [2, 3, 4],
-  "サモナー": [2, 3],
-  "ジャガーノート": [2, 4, 6],
-  "スペルウィーバー": [2, 4, 6],
-  "ディフェンダー": [2, 4, 6],
-  "ハンター": [2, 3, 4, 5],
-  "ブローラー": [2, 4, 6],
-  "ラピッドファイア": [2, 3, 4, 5],
-  "ラヴィジャー": [2, 4, 6],
-  "ヴァンガード": [2, 4, 6],
-  "スレイヤー": [2, 4],
-
-  // English Key Fallbacks
-  "Flora Fatalis": [1, 2],
-  "FloraFatalis": [1, 2],
-  "Bounty Seeker": [1],
-  "BountySeeker": [1],
-  "Avatar": [1],
-  "Emerald Essence": [1],
-  "Thorn Maiden": [1],
-  "Monolith": [1],
-  "Old Growth": [1],
-  "Synergy": [1],
-  "Apex Predator": [1],
-  "Father of the Green": [1],
-  "Blight": [1],
-  "Eclipse": [1],
-  "Rival": [1, 2],
-  "Riftbeast": [3, 5, 7, 10],
-  "Elderwood": [3, 5, 7, 9, 11],
-  "Spriteling": [3, 5, 7],
-  "Blossom": [3, 5, 7, 9, 11],
-  "Witch": [3, 4, 5, 7],
-  "Inferno": [2, 3, 5, 7],
-  "Blackthorn": [2, 4, 6],
-  "Solar": [3],
-  "Fae": [2, 4],
-  "Primal": [2, 4],
-  "Lunar": [2, 3, 4, 5]
+  ...TRAIT_THRESHOLDS_MAP,
 };
 
 const MAP_EMBLEM_TO_TRAIT: { [key: string]: string } = {
-  "FloraFatalis": "フローラ・ファターリス",
-  "FloraFatalisEmblem": "フローラ・ファターリス",
-  "フローラ・ファターリス": "フローラ・ファターリス",
-  "フローラファターリス": "フローラ・ファターリス",
-  "Elderwood": "エルダーウッド",
-  "Spriteling": "スプライキン",
-  "Blossom": "ブロッサム",
-  "Witch": "魔女",
-  "Inferno": "インフェルノ",
-  "Blackthorn": "ブラックソーン",
-  "Adapter": "アダプター",
-  "Solar": "ソーラー",
-  "Fae": "フェイ",
-  "FaeEmblem": "フェイ",
-  "DA_18_EmblemFae": "フェイ",
-  "TFT18_Item_FaeEmblem": "フェイ",
-  "フェイ": "フェイ",
-  "フェイの紋章": "フェイ",
-  "Primal": "プライマル",
-  "Lunar": "ルナー",
-  "Hunter": "ハンター",
-  "Defender": "ディフェンダー",
-  "Vanguard": "ヴァンガード",
-  "Juggernaut": "ジャガーノート",
-  "Brawler": "ブローラー",
-  "Spellweaver": "スペルウィーバー",
-  "Invoker": "インヴォーカー",
-  "Executioner": "エクセキューショナー",
-  "Rapidfire": "ラピッドファイア",
-  "Ravager": "ラヴィジャー",
-  "Slayer": "スレイヤー",
-  "Summoner": "サモナー"
+  ...EMBLEM_TO_TRAIT_MAP,
 };
+
+function resolveTraitName(rawName: string): string {
+  if (!rawName) return '';
+  if (MAP_EMBLEM_TO_TRAIT[rawName]) return MAP_EMBLEM_TO_TRAIT[rawName];
+  const lower = rawName.toLowerCase();
+  const matchedKey = Object.keys(MAP_EMBLEM_TO_TRAIT).find((k) => k.toLowerCase() === lower);
+  return matchedKey ? MAP_EMBLEM_TO_TRAIT[matchedKey] : rawName;
+}
 
 export function parseTraitsSummary(traitsSummary?: string): ParsedTrait[] {
   if (!traitsSummary) return [];
@@ -129,7 +45,7 @@ export function parseTraitsSummary(traitsSummary?: string): ParsedTrait[] {
     if (match) {
       const count = parseInt(match[1], 10);
       const rawName = match[2];
-      const name = MAP_EMBLEM_TO_TRAIT[rawName] || rawName;
+      const name = resolveTraitName(rawName);
       const thresholds = TRAIT_THRESHOLDS[name] || TRAIT_THRESHOLDS[rawName] || [2, 4];
       const minThreshold = thresholds[0];
       const nextThreshold = thresholds.find(t => t > count) || thresholds[thresholds.length - 1];
@@ -175,7 +91,7 @@ export function parseTraitsSummary(traitsSummary?: string): ParsedTrait[] {
     }
 
     const rawName = part;
-    const name = MAP_EMBLEM_TO_TRAIT[rawName] || rawName;
+    const name = resolveTraitName(rawName);
     const thresholds = TRAIT_THRESHOLDS[name] || [1];
     const minThreshold = thresholds[0];
 
@@ -218,26 +134,36 @@ export function calculateAllTeamTraits(unitsDetail?: UnitDetailWithTraits[], tra
 
       uTraits.forEach((t) => {
         if (t) {
-          const mappedName = MAP_EMBLEM_TO_TRAIT[t] || t;
+          const mappedName = resolveTraitName(t);
           traitCounts[mappedName] = (traitCounts[mappedName] || 0) + 1;
         }
       });
 
       // 装備アイテムの「紋章」による特性+1を加算
       (u.items || []).forEach((item) => {
-        const itemObj = typeof item === 'object' ? item : { id: String(item), name: '' };
-        const rawName = itemObj.name || getItemName(itemObj.id) || itemObj.id || '';
+        const itemId = typeof item === 'string' ? item : String(item?.id || '');
+        const itemName = typeof item === 'string' ? '' : String(item?.name || '');
+        const masterItem = getItem(itemId || itemName);
+        if (masterItem && masterItem.emblemTrait) {
+          traitCounts[masterItem.emblemTrait] = (traitCounts[masterItem.emblemTrait] || 0) + 1;
+          return;
+        }
+
+        const rawName = itemName || getItemName(itemId) || itemId || '';
         if (rawName.includes('紋章') || rawName.toLowerCase().includes('emblem')) {
           const rawEmblemName = rawName
             .replace(/の紋章$/, '')
             .replace(/ 紋章$/, '')
-            .replace(/ Emblem$/, '')
-            .replace(/^DA_18_Emblem/, '')
-            .replace(/^TFT18_Item_/, '')
-            .replace(/Emblem$/, '')
+            .replace(/ Emblem$/i, '')
+            .replace(/^DA_\d*_?Emblem/i, '')
+            .replace(/^DA_/i, '')
+            .replace(/^TFT\d*_Item_/i, '')
+            .replace(/19_Emblem$/i, '')
+            .replace(/Emblem$/i, '')
+            .replace(/19$/i, '')
             .trim();
 
-          const mappedTrait = MAP_EMBLEM_TO_TRAIT[rawEmblemName] || MAP_EMBLEM_TO_TRAIT[rawName] || rawEmblemName;
+          const mappedTrait = resolveTraitName(rawEmblemName) || resolveTraitName(rawName);
           if (mappedTrait) {
             traitCounts[mappedTrait] = (traitCounts[mappedTrait] || 0) + 1;
           }

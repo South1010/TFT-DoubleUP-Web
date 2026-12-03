@@ -301,7 +301,7 @@ export default function CompsPage() {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-800 text-xs font-black">
                 <Layers className="w-3.5 h-3.5 text-sky-600" />
-                <span>TFT Set 18 Double Up メタ構成データベース</span>
+                <span>TFT Set 19 Double Up メタ構成データベース</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
                 登録メタ構成 <span className="text-sky-600">全データベース一覧</span>

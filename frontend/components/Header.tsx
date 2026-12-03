@@ -135,7 +135,7 @@ export default function Header() {
                   DoubleUp<span className="text-sky-600">.GG</span>
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-sky-100 text-sky-700 border border-sky-300">
-                  Set 18
+                  Set 19
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium hidden sm:block">

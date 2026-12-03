@@ -10,9 +10,9 @@ PLATFORM_ROUTING = "jp1"      # リーグ取得用 (jp1, kr, na1 等)
 DOUBLE_UP_QUEUE_ID = 1160     # ダブルアップ (ランク)
 SOLO_QUEUE_ID = 1100          # シングルランク (Ranked Solo)
 
-# TFT Set 18 固定ロック設定
-CURRENT_TFT_SET = 18
-CURRENT_SET_MUTATOR = "TFTSet18"
+# TFT Set 19 (Prismatic Tour) 固定ロック設定
+CURRENT_TFT_SET = 19
+CURRENT_SET_MUTATOR = "TFTSet19"
 
 DB_PATH = "tft_doubleup.db"
 CDRAGON_JA_JSON_URL = "https://raw.communitydragon.org/latest/cdragon/tft/ja_jp.json"

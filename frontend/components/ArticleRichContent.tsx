@@ -19,6 +19,13 @@ interface ArticleRichContentProps {
 const getChampCostStyle = (cost: number | string) => {
   const c = Number(cost);
   switch (c) {
+    case 7:
+      return {
+        badgeBg: 'bg-gradient-to-r from-purple-950/90 via-pink-950/90 to-cyan-950/90 border-pink-400/70 hover:border-cyan-300',
+        text: 'text-pink-200',
+        border: 'border-pink-400',
+        costBg: 'bg-pink-500/30 text-pink-200 border-pink-400/60',
+      };
     case 5:
       return {
         badgeBg: 'bg-amber-950/80 border-amber-500/50 hover:border-amber-400',

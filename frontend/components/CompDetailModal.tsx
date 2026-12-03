@@ -45,6 +45,7 @@ export default function CompDetailModal({ comp, onClose, onSelectComp }: CompDet
   const costColor = (cost?: number | string | null) => {
     const c = Number(cost || 1);
     switch (c) {
+      case 7: return 'border-pink-400 text-pink-300 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-cyan-500/20';
       case 5: return 'border-amber-400 text-amber-400 bg-amber-500/10';
       case 4: return 'border-purple-400 text-purple-400 bg-purple-500/10';
       case 3: return 'border-cyan-400 text-cyan-400 bg-cyan-500/10';
@@ -98,8 +99,8 @@ export default function CompDetailModal({ comp, onClose, onSelectComp }: CompDet
             </div>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
               {isSingleRank
-                ? `Set 18 シングルランク (Queue 1100) メタ分析 (サンプル数: ${comp.sample_size}試合)`
-                : `Set 18 ダブルアップ (Queue 1160) メタ分析 (サンプル数: ${comp.sample_size}試合)`}
+                ? `Set 19 シングルランク (Queue 1100) メタ分析 (サンプル数: ${comp.sample_size}試合)`
+                : `Set 19 ダブルアップ (Queue 1160) メタ分析 (サンプル数: ${comp.sample_size}試合)`}
             </p>
           </div>
         </div>

@@ -126,7 +126,6 @@ def on_startup():
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("UPDATE aggregated_comps SET is_custom = 1 WHERE is_custom IS NULL OR is_custom = 0")
-    cursor.execute("UPDATE aggregated_comps SET dedicated_augment = '捕食植物', recommended_augments_json = '[\"捕食植物\"]' WHERE dedicated_augment = '酒食傾物'")
     load_custom_comps_from_seed(cursor)
     _sync_all_bidirectional_partners(cursor)
     _normalize_display_orders(cursor)
@@ -188,22 +187,38 @@ def format_comp_row(r, comp_by_key_map=None):
             "icon": iinfo.get("icon") or (raw_item.get("icon") if isinstance(raw_item, dict) else "")
         })
     
+    def _lookup_champ(cid_str: str):
+        if not cid_str:
+            return {}
+        info = cdragon.champions.get(cid_str) or cdragon.champions.get(cid_str.lower())
+        if info and info.get("icon"):
+            return info
+        clean_cid = (
+            cid_str.replace("DA_19_", "")
+            .replace("TFT19_", "")
+            .replace("DA_18_", "")
+            .replace("TFT18_", "")
+            .replace("DA_", "")
+            .replace("_AD", "")
+            .replace("_AP", "")
+        )
+        if clean_cid.endswith("19"):
+            clean_cid = clean_cid[:-2]
+        return cdragon.champions.get(clean_cid) or cdragon.champions.get(clean_cid.lower()) or info or {}
+
     carry_id = get_str_id(r["main_carry_id"])
-    carry_info = cdragon.champions.get(carry_id, {})
-    if not carry_info.get("icon"):
-        clean_cid = carry_id.replace("DA_18_", "").replace("TFT18_", "").replace("_AD", "").replace("_AP", "")
-        carry_info = cdragon.champions.get(clean_cid, carry_info)
+    carry_info = _lookup_champ(carry_id)
 
     units_detail_raw = json.loads(r["units_detail_json"]) if ("units_detail_json" in r_keys and r["units_detail_json"]) else []
     units_detail = []
     for u in units_detail_raw:
         cid = get_str_id(u.get("id", "")) or get_str_id(u)
-        cinfo = cdragon.champions.get(cid) or cdragon.champions.get(cid.replace("DA_18_", "").replace("TFT18_", "").replace("_AD", "").replace("_AP", "")) or {}
+        cinfo = _lookup_champ(cid)
         u_items = []
         for raw_item in u.get("items", []):
             item_id = get_str_id(raw_item)
             if not item_id: continue
-            iinfo = cdragon.items.get(item_id, {})
+            iinfo = cdragon.items.get(item_id) or cdragon.items.get(item_id.lower()) or {}
             u_items.append({
                 "id": item_id,
                 "name": iinfo.get("name") or (raw_item.get("name") if isinstance(raw_item, dict) else item_id),
@@ -212,7 +227,7 @@ def format_comp_row(r, comp_by_key_map=None):
 
         units_detail.append({
             "id": cid,
-            "name": u.get("name") or cinfo.get("name", cid.replace("DA_18_", "").replace("TFT18_", "")),
+            "name": u.get("name") or cinfo.get("name", cid.replace("DA_19_", "").replace("TFT19_", "").replace("DA_", "")),
             "cost": cinfo.get("cost", u.get("cost", 1)),
             "icon": u.get("icon") or cinfo.get("icon", ""),
             "role": u.get("role", "ユニット"),
@@ -239,12 +254,12 @@ def format_comp_row(r, comp_by_key_map=None):
         formatted_board = []
         for u in board:
             cid = get_str_id(u.get("id", "")) or get_str_id(u)
-            cinfo = cdragon.champions.get(cid) or cdragon.champions.get(cid.replace("DA_18_", "").replace("TFT18_", "").replace("_AD", "").replace("_AP", "")) or {}
+            cinfo = _lookup_champ(cid)
             u_items = []
             for raw_item in u.get("items", []):
                 item_id = get_str_id(raw_item)
                 if not item_id: continue
-                iinfo = cdragon.items.get(item_id, {})
+                iinfo = cdragon.items.get(item_id) or cdragon.items.get(item_id.lower()) or {}
                 u_items.append({
                     "id": item_id,
                     "name": iinfo.get("name") or (raw_item.get("name") if isinstance(raw_item, dict) else item_id),
@@ -252,7 +267,7 @@ def format_comp_row(r, comp_by_key_map=None):
                 })
             formatted_board.append({
                 "id": cid,
-                "name": u.get("name") or cinfo.get("name", cid.replace("DA_18_", "").replace("TFT18_", "")),
+                "name": u.get("name") or cinfo.get("name", cid.replace("DA_19_", "").replace("TFT19_", "").replace("DA_", "")),
                 "cost": cinfo.get("cost", u.get("cost", 1)),
                 "icon": u.get("icon") or cinfo.get("icon", ""),
                 "role": u.get("role", "ユニット"),
@@ -271,7 +286,7 @@ def format_comp_row(r, comp_by_key_map=None):
             if pkey in comp_by_key_map:
                 pr = comp_by_key_map[pkey]
                 pcarry_id = pr["main_carry_id"]
-                pcarry = cdragon.champions.get(pcarry_id) or cdragon.champions.get(pcarry_id.replace("DA_18_", "").replace("TFT18_", "").replace("_AD", "").replace("_AP", "")) or {}
+                pcarry = _lookup_champ(pcarry_id)
                 partner_comps.append({
                     "comp_key": pr["comp_key"],
                     "display_name": pr["display_name"],
@@ -653,22 +668,14 @@ def delete_comp(comp_key: str, passcode: str = Query(...)):
 
 @app.get("/api/champions")
 def get_champions():
-    seen_names = set()
-    champs = []
-    for cid, cdata in cdragon.champions.items():
-        cname = cdata.get("name")
-        if cname and cname not in seen_names:
-            seen_names.add(cname)
-            champs.append({"id": f"TFT18_{cname}", **cdata})
-    # コスト順 (1 -> 5)、同コスト内はあいうえお順にソート
+    champs = list(cdragon.unique_champions)
+    # コスト順 (1 -> 7)、同コスト内はあいうえお順にソート
     champs.sort(key=lambda c: (c.get("cost", 1), c.get("name", "")))
     return champs
 
 @app.get("/api/items")
 def get_items():
-    return [
-        {"id": iid, **idata} for iid, idata in cdragon.items.items()
-    ]
+    return list(cdragon.unique_items)
 
 @app.get("/api/augments")
 def get_augments():
@@ -771,7 +778,7 @@ def get_matches(queue_id: int = Query(1160, description="Queue ID: 1160 for Doub
 
 
 def get_sample_matches(queue_id: int = 1160):
-    """公式 Set 18 完全ユニークな対戦ログサンプルデータ 50件 (Double Up or Single Rank)"""
+    """公式 Set 19 (Prismatic Tour) 対戦ログサンプルデータ 50件 (Double Up or Single Rank)"""
     sample_matches = []
     
     # DBから全メタ構成の units_detail を読み込んでマップを作成
@@ -802,7 +809,7 @@ def get_sample_matches(queue_id: int = 1160):
 
             formatted_units.append({
                 "id": unit_cid,
-                "name": cinfo.get("name", unit_cid.replace("DA_18_", "").replace("TFT18_", "")),
+                "name": cinfo.get("name", unit_cid.replace("DA_19_", "").replace("TFT19_", "").replace("DA_", "")),
                 "cost": cinfo.get("cost", 1),
                 "icon": cinfo.get("icon", ""),
                 "role": u.get("role", "ユニット"),
@@ -819,14 +826,14 @@ def get_sample_matches(queue_id: int = 1160):
         }
 
     comp_pool = [
-        ("DA_18_Ezreal", "4 エルダーウッド エズリアル & ザヤ", 4),
-        ("DA_18_Veigar", "5 スプライキン ベイガー & ティーモ", 1),
-        ("DA_18_Ahri", "5 ブロッサム アーリ & アッシュ", 4),
-        ("DA_18_LeBlanc", "5 魔女 ルブラン & モルガナ", 4),
-        ("DA_18_Akali_AD", "4 インフェルノ アカリ & ヴァルス", 1),
-        ("DA_18_Ashe", "5 ブロッサム アッシュ", 5),
-        ("DA_18_MasterYi_AD", "4 アダプター マスター・イー", 5),
-        ("DA_18_Teemo", "5 スプライキン ティーモ", 2),
+        ("DA_19_Ahri", "K/DA アーリ & アカリ", 4),
+        ("DA_Akali_TrueDamage19", "True Damage アカリ", 5),
+        ("DA_Mordekaiser19", "Pentakill モルデカイザー", 5),
+        ("DA_Aphelios19", "Heartsteel アフェリオス", 5),
+        ("DA_Sona19", "プロデューサー ソナ", 7),
+        ("DA_BaronNashor19", "ワン モンスター バンド バロンナッシャー", 7),
+        ("DA_Rakan19", "ボーイバンド ラカン", 7),
+        ("DA_Smeech19", "ジャズ スミーチ", 7),
     ]
 
     # 40名以上のリアルな日本語・グローバル Summoner 名プール
@@ -881,8 +888,8 @@ def get_sample_matches(queue_id: int = 1160):
                 "match_id": match_id,
                 "queue_id": 1100,
                 "game_datetime": datetime_timestamp,
-                "game_version": "Version 14.24.582.1928 (Set 18)",
-                "tft_set_number": 18,
+                "game_version": "Version 16.23.1 (Set 19)",
+                "tft_set_number": 19,
                 "participants": participants
             })
     else:
@@ -920,8 +927,8 @@ def get_sample_matches(queue_id: int = 1160):
                 "match_id": match_id,
                 "queue_id": 1160,
                 "game_datetime": datetime_timestamp,
-                "game_version": "Version 14.24.582.1928 (Set 18)",
-                "tft_set_number": 18,
+                "game_version": "Version 16.23.1 (Set 19)",
+                "tft_set_number": 19,
                 "participants": participants
             })
 

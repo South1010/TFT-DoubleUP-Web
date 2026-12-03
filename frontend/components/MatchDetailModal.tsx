@@ -82,6 +82,7 @@ export default function MatchDetailModal({ match, onClose }: MatchDetailModalPro
   const costColor = (cost?: number | string | null) => {
     const c = Number(cost || 1);
     switch (c) {
+      case 7: return 'border-pink-400 text-pink-300 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-cyan-500/20';
       case 5: return 'border-amber-400 text-amber-400 bg-amber-500/10';
       case 4: return 'border-purple-400 text-purple-400 bg-purple-500/10';
       case 3: return 'border-cyan-400 text-cyan-400 bg-cyan-500/10';

@@ -17,7 +17,7 @@ export default function ItemIcon({ id, name, icon, size = 'md' }: ItemIconProps)
   // Look up master item data if icon/name is missing or ID is provided
   const masterItem = getItem(id || name || '');
   const rawName = name || masterItem.name || id || '装備アイテム';
-  const displayName = rawName.startsWith('TFT_Item_') || rawName.startsWith('TFT18_Item_') || rawName.startsWith('TFT_')
+  const displayName = rawName.startsWith('TFT_Item_') || rawName.startsWith('TFT19_Item_') || rawName.startsWith('TFT18_Item_') || rawName.startsWith('TFT_') || rawName.startsWith('DA_')
     ? (getItemName(rawName) || masterItem.name || '装備アイテム')
     : (getItemName(rawName) || masterItem.name || '装備アイテム');
   const resolvedIcon = getItemIcon(id || name || '');

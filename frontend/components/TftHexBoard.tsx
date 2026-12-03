@@ -49,27 +49,27 @@ export default function TftHexBoard({
       );
     });
 
-  // Robustly resolve champion unit cost (1-5) even if cost is missing, string, or set to 1 in DB
+  // Robustly resolve champion unit cost (1-7) even if cost is missing, string, or set to 1 in DB
   const resolveUnitCost = (unit?: UnitDetail | null): number => {
     if (!unit) return 1;
 
     const idOrName = unit.id || unit.name || '';
     const cleanIdOrName = idOrName
-      .replace(/^(TFT18_|DA_18_|DA_|TFT_)/i, '')
+      .replace(/^(TFT\d+_|DA_\d+_|DA_|TFT_)/i, '')
       .replace(/(_AD|_AP|Small|Base)$/i, '')
       .replace(/\d+$/g, '')
       .trim();
 
     const displayName = getChampionName(idOrName);
 
-    // 1. Authoritative lookup in Set 18 CHAMP_COST_MAP
+    // 1. Authoritative lookup in Set 19 CHAMP_COST_MAP
     const mapCost =
-      CHAMP_COST_MAP[unit.name || ''] ||
       CHAMP_COST_MAP[unit.id || ''] ||
-      CHAMP_COST_MAP[cleanIdOrName] ||
-      CHAMP_COST_MAP[cleanIdOrName.toLowerCase()] ||
+      CHAMP_COST_MAP[unit.name || ''] ||
       CHAMP_COST_MAP[displayName] ||
-      CHAMP_COST_MAP[displayName.toLowerCase()];
+      CHAMP_COST_MAP[displayName.toLowerCase()] ||
+      CHAMP_COST_MAP[cleanIdOrName] ||
+      CHAMP_COST_MAP[cleanIdOrName.toLowerCase()];
 
     if (mapCost && !isNaN(Number(mapCost))) {
       return Number(mapCost);
@@ -78,13 +78,13 @@ export default function TftHexBoard({
     // 2. Lookup champ from master data (getChampion)
     const champMaster = getChampion(idOrName);
     const parsedMasterCost = Number(champMaster?.cost);
-    if (!isNaN(parsedMasterCost) && parsedMasterCost >= 1 && parsedMasterCost <= 5) {
+    if (!isNaN(parsedMasterCost) && parsedMasterCost >= 1 && parsedMasterCost <= 7) {
       return parsedMasterCost;
     }
 
     // 3. Fallback to direct unit.cost if valid
     const parsedUnitCost = Number(unit.cost);
-    if (!isNaN(parsedUnitCost) && parsedUnitCost >= 1 && parsedUnitCost <= 5) {
+    if (!isNaN(parsedUnitCost) && parsedUnitCost >= 1 && parsedUnitCost <= 7) {
       return parsedUnitCost;
     }
 
@@ -95,6 +95,11 @@ export default function TftHexBoard({
   const getCostBorderStyle = (cost: number | string): React.CSSProperties => {
     const c = Number(cost);
     switch (c) {
+      case 7:
+        return {
+          background: 'linear-gradient(135deg, #c084fc 0%, #f472b6 35%, #38bdf8 70%, #fde047 100%)',
+          boxShadow: '0 0 16px rgba(244, 114, 182, 0.95)',
+        };
       case 5:
         return {
           background: 'linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #d97706 100%)',
@@ -128,7 +133,8 @@ export default function TftHexBoard({
   const getStarStyle = (cost: number | string): React.CSSProperties => {
     const c = Number(cost);
     let color = '#e2e8f0';
-    if (c === 5) color = '#fde047'; // Vibrant Gold
+    if (c === 7) color = '#f472b6'; // Prismatic Pink
+    else if (c === 5) color = '#fde047'; // Vibrant Gold
     else if (c === 4) color = '#e879f9'; // Vibrant Purple
     else if (c === 3) color = '#38bdf8'; // Vibrant Cyan Blue
     else if (c === 2) color = '#34d399'; // Vibrant Emerald Green
